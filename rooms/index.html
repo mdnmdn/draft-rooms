@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rooms | P2P Mesh Chat</title>
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <main class="brutal-shell">
+      <header class="topbar">
+        <div class="brand">ROOMS</div>
+        <p class="tag">P2P MESH CHAT SKELETON</p>
+      </header>
+
+      <section class="layout">
+        <aside class="hero-panel">
+          <p class="kicker">READ FIRST</p>
+          <h1>
+            NO ACCOUNTS.<br />
+            <span>LOW BACKEND.</span><br />
+            PEER MESH.
+          </h1>
+          <p class="hero-copy">
+            Browser clients keep room state with CRDT sync. Standard transports are favored: WebRTC, MQTT over
+            WebSocket, and WebSocket signaling.
+          </p>
+
+          <table class="specs">
+            <tbody>
+              <tr>
+                <td>STATE</td>
+                <td>CRDT / YJS</td>
+              </tr>
+              <tr>
+                <td>MESH</td>
+                <td>WEBRTC + SIGNALING</td>
+              </tr>
+              <tr>
+                <td>PUBSUB</td>
+                <td>MQTT OVER WS</td>
+              </tr>
+              <tr>
+                <td>SUPPORT</td>
+                <td>AXUM + OPTIONAL TURN</td>
+              </tr>
+            </tbody>
+          </table>
+        </aside>
+
+        <section class="stack-panel">
+          <article class="block">
+            <h2>Runtime Config</h2>
+            <pre id="runtime-config"></pre>
+          </article>
+
+          <article class="block">
+            <h2>Transport Probe</h2>
+            <p id="transport-status" class="status">Initializing...</p>
+          </article>
+        </section>
+      </section>
+    </main>
+
+    <script src="./config.js"></script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

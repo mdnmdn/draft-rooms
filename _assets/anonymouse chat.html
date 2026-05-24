@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>anonymouse · p2p chat — design exploration</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body { margin: 0; padding: 0; background: #f0eee9; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script src="data.js"></script>
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="terminal.jsx"></script>
+  <script type="text/babel" src="modern.jsx"></script>
+  <script type="text/babel" src="brutalist.jsx"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useState } = React;
+
+    // ─── Tweak defaults (host-rewritten) ─────────────────────────────
+    const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "accentKey": "acid"
+    }/*EDITMODE-END*/;
+
+    // Palette mapping per variation, per accent choice
+    const ACCENT_PALETTES = {
+      default: {
+        label: 'Default',
+        swatch: ['#8ec07c', '#d97757', '#ff5722'],
+        tm: { accent: '#8ec07c', accent2: '#b8bb26' },
+        mn: { accent: '#d97757', accentSoft: '#fbeae3' },
+        br: { accent: '#ff5722', accentInk: '#ffffff' },
+      },
+      ember: {
+        label: 'Ember',
+        swatch: ['#ff6b35', '#e85a2c', '#ff5722'],
+        tm: { accent: '#ff8a5e', accent2: '#ffaa5e' },
+        mn: { accent: '#e85a2c', accentSoft: '#fde8e0' },
+        br: { accent: '#ff5722', accentInk: '#ffffff' },
+      },
+      ocean: {
+        label: 'Ocean',
+        swatch: ['#4ec9b0', '#0284c7', '#0ea5e9'],
+        tm: { accent: '#4ec9b0', accent2: '#7dd3fc' },
+        mn: { accent: '#0284c7', accentSoft: '#dbeafe' },
+        br: { accent: '#0ea5e9', accentInk: '#ffffff' },
+      },
+      mono: {
+        label: 'Mono',
+        swatch: ['#d4d4d4', '#404040', '#0a0a0a'],
+        tm: { accent: '#d4d4d4', accent2: '#a3a3a3' },
+        mn: { accent: '#404040', accentSoft: '#e5e5e5' },
+        br: { accent: '#0a0a0a', accentInk: '#ffffff' },
+      },
+      acid: {
+        label: 'Acid',
+        swatch: ['#bef264', '#a3e635', '#84cc16'],
+        tm: { accent: '#bef264', accent2: '#fde047' },
+        mn: { accent: '#65a30d', accentSoft: '#ecfccb' },
+        br: { accent: '#bef264', accentInk: '#0a0a0a' },
+      },
+      iris: {
+        label: 'Iris',
+        swatch: ['#a78bfa', '#7c3aed', '#8b5cf6'],
+        tm: { accent: '#a78bfa', accent2: '#f0abfc' },
+        mn: { accent: '#7c3aed', accentSoft: '#ede9fe' },
+        br: { accent: '#8b5cf6', accentInk: '#ffffff' },
+      },
+    };
+
+    // Custom palette swatch
+    function PaletteSwatch({ colors, active, onClick, label }) {
+      return (
+        <button onClick={onClick} title={label} style={{
+          display: 'flex', alignItems: 'center', gap: 8,
+          padding: '8px 10px', borderRadius: 10, cursor: 'pointer',
+          background: active ? 'rgba(0,0,0,0.06)' : 'transparent',
+          border: active ? '1px solid rgba(0,0,0,0.18)' : '1px solid transparent',
+          fontFamily: 'inherit', fontSize: 12, color: 'inherit', textAlign: 'left',
+          width: '100%',
+        }}>
+          <span style={{ display: 'flex', gap: 0 }}>
+            {colors.map((c, i) => (
+              <span key={i} style={{
+                width: 16, height: 22, background: c,
+                borderRadius: i === 0 ? '4px 0 0 4px' : i === colors.length - 1 ? '0 4px 4px 0' : 0,
+                border: c === '#ffffff' ? '1px solid rgba(0,0,0,0.1)' : 'none',
+              }}></span>
+            ))}
+          </span>
+          <span>{label}</span>
+          {active && <span style={{ marginLeft: 'auto', color: 'rgba(0,0,0,.5)' }}>✓</span>}
+        </button>
+      );
+    }
+
+    // ─── App ─────────────────────────────────────────────────────────
+    function App() {
+      const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+      const palette = ACCENT_PALETTES[t.accentKey] || ACCENT_PALETTES.default;
+
+      const desktopW = 1200;
+      const desktopH = 760;
+      const mobileW = 360;
+      const mobileH = 760;
+
+      // Helper to render one variation's column
+      const renderVariation = (id, sectionTitle, subtitle, Comp, variantKey, theme) => {
+        const accent = palette[variantKey];
+        return (
+          <DCSection id={id} title={sectionTitle} subtitle={subtitle}>
+            <DCArtboard id={`${id}-login`} label={`${id} · login (${theme})`} width={desktopW} height={desktopH}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+                <Comp initialScreen="login" theme={theme} accent={accent} />
+              </div>
+            </DCArtboard>
+            <DCArtboard id={`${id}-main`} label={`${id} · room list`} width={desktopW} height={desktopH}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+                <Comp initialScreen="main" theme={theme} accent={accent} />
+              </div>
+            </DCArtboard>
+            <DCArtboard id={`${id}-room`} label={`${id} · in-room`} width={desktopW} height={desktopH}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+                <Comp initialScreen="room" theme={theme} accent={accent} />
+              </div>
+            </DCArtboard>
+            <DCArtboard id={`${id}-create`} label={`${id} · create room`} width={desktopW} height={desktopH}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+                <Comp initialScreen="create" theme={theme} accent={accent} />
+              </div>
+            </DCArtboard>
+            <DCArtboard id={`${id}-mobile`} label={`${id} · mobile`} width={mobileW} height={mobileH}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', borderRadius: 0 }}>
+                <Comp mobile theme={theme} accent={accent} />
+              </div>
+            </DCArtboard>
+          </DCSection>
+        );
+      };
+
+      return (
+        <>
+          <DesignCanvas
+            title="anonymouse — P2P chat"
+            subtitle="3 directions × login / room list / in-room / create / mobile. Clickable: navigate inside each artboard. Theme toggle per artboard. Try the Tweaks panel for accent palettes."
+          >
+            <DCPostIt x={20} y={120} w={240}>
+              <b>Read me</b><br />
+              Each desktop artboard is a working prototype: click [join] / [+ new room] / a room card to navigate.
+              The ☀/☾ button in the top corner of each artboard toggles light/dark per-variation.
+            </DCPostIt>
+
+            {renderVariation('a', 'A · Terminal',
+              'IRC throwback. Dense monospace, ASCII chrome, status bar with peer count + crypto. Sidebar layout.',
+              window.TerminalProto, 'tm', 'dark')}
+
+            {renderVariation('b', 'B · Modern',
+              'Comfortable density. IBM Plex Sans + Mono, soft borders, sidebar + card grid. Bubble messages.',
+              window.ModernProto, 'mn', 'light')}
+
+            {renderVariation('c', 'C · Brutalist',
+              'Heavy 2px borders, no shadows, no radii. Helvetica + JetBrains Mono. Monochrome with one stark accent.',
+              window.BrutalistProto, 'br', 'light')}
+
+            <DCPostIt x={20} y={520} w={240}>
+              <b>Tweaks</b><br />
+              Open the Tweaks panel (bottom-right) to swap accent palette across all three variations at once.
+            </DCPostIt>
+          </DesignCanvas>
+
+          <TweaksPanel title="Tweaks">
+            <TweakSection label="Accent palette" />
+            {Object.entries(ACCENT_PALETTES).map(([key, p]) => (
+              <PaletteSwatch key={key}
+                colors={p.swatch}
+                label={p.label}
+                active={t.accentKey === key}
+                onClick={() => setTweak('accentKey', key)} />
+            ))}
+            <TweakSection label="About" />
+            <div style={{ padding: '4px 10px 8px', fontSize: 11, color: 'rgba(0,0,0,.55)', lineHeight: 1.5 }}>
+              Palette applies live. Light/dark is per-artboard — toggle inside each.
+            </div>
+          </TweaksPanel>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
